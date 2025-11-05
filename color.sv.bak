@@ -1,0 +1,942 @@
+module color(
+  input clock,                 // 50 MHz clock on de1-soc
+  input sw0,                   // reset switch
+  input sw1,                   // Green squares
+  input sw2,                   // Blue square
+  input sw3,                   // Red squares
+  input sw4,                   // White squares  
+  input sw5,                   // Black  
+  output reg [7:0] vga_red,    // VGA outputs
+  output reg [7:0] vga_green,
+  output reg [7:0] vga_blue,
+  output vga_hsync,
+  output vga_vsync,
+  output vga_clock
+);
+  // x and y coordinates
+  wire [10:0] x;
+  wire [9:0] y;
+  wire videoOn;
+  
+  // Posición de la letra en la pantalla (en píxeles)
+  parameter LETRA_X = 96;   // Posición X donde comenzará la letra (múltiplo de 8)
+  parameter LETRA_Y = 96;   // Posición Y donde comenzará la letra (múltiplo de 16)
+  
+  // Cálculo de la posición actual del carácter
+  wire [10:0] char_pos_x = (x >> 3) << 3;  // División y multiplicación por 8
+  wire [9:0] char_pos_y = (y >> 4) << 4;   // División y multiplicación por 16
+  
+  // Calcular si estamos dentro del área de la letra
+  wire in_letra_area = (char_pos_x == LETRA_X) && (char_pos_y == LETRA_Y);
+                      
+  // Coordenadas relativas dentro de la letra
+  wire [2:0] char_x = x - LETRA_X;    // Posición x dentro del carácter (0-7)
+  wire [3:0] char_y = y - LETRA_Y;    // Posición y dentro del carácter (0-15)
+  
+  // ROM para todos los caracteres alfanuméricos
+  // Estructura de la memoria:
+  // - Dimensión 1 [0:36]: 37 caracteres diferentes (26 letras + 10 números + 1 espacio)
+  // - Dimensión 2 [0:15]: 16 filas para cada carácter
+  // - Cada fila es de 8 bits [7:0] donde '1' es pixel encendido y '0' es pixel apagado
+  // Ejemplo de distribución:
+  // - Índices 0-25: Letras A-Z
+  // - Índices 26-35: Números 0-9
+  // - Índice 36: Espacio en blanco
+  logic [7:0] caracteres [16][37];  // Memoria total: 37×16×8 = 4,736 bits
+  initial begin
+    // =============== SECCIÓN DE LETRAS (A-Z) ===============
+    // Cada letra se define como un patrón de 8x16 píxeles
+    
+    // Letra A - índice 0
+    caracteres[0] = {
+      8'b00000000,
+      8'b00011000,
+      8'b00111100,
+      8'b01100110,
+      8'b01100110;
+      8'b01111110;
+      8'b01111110;
+      8'b01100110;
+      8'b01100110;
+      8'b01100110,
+      8'b01100110,
+      8'b01100110,
+      8'b01100110,
+      8'b01100110,
+      8'b01100110,
+      8'b00000000
+    };
+
+    // Letra B - índice 1
+    caracteres[1] = {
+      8'b00000000,
+      8'b01111100, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01111100, 
+      8'b01111110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,  
+      8'b01100110,
+      8'b01100110,
+      8'b01111100,
+      8'b00000000 
+    };
+
+    // Letra C - índice 2
+    caracteres[2] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000,  
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000,
+      8'b01100000,
+      8'b01100000,
+      8'b01100000, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Letra D - índice 3
+    caracteres[3] = {
+      8'b00000000,
+      8'b01111100, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01111100,
+      8'b00000000
+    };
+
+    // Letra E - índice 4
+    caracteres[4] = {
+      8'b00000000,
+      8'b01111110, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000,
+      8'b01100000,
+      8'b01111100, 
+      8'b01100000,
+      8'b01100000,  
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01111110,
+      8'b00000000
+    };
+
+    // Letra F - índice 5
+    caracteres[5] = {
+      8'b00000000,
+      8'b01111110, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000,
+      8'b01111100, 
+      8'b01100000,
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000,
+      8'b00000000
+    };
+
+    // Letra G - índice 6
+    caracteres[6] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01101110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Letra H - índice 7
+    caracteres[7] = {
+      8'b00000000,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01111110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b00000000
+    };
+
+    // Letra I - índice 8
+    caracteres[8] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Letra J - índice 9
+    caracteres[9] = {
+      8'b00000000,
+      8'b00011110, 
+      8'b00001100, 
+      8'b00001100,
+      8'b00001100, 
+      8'b00001100,
+      8'b00001100, 
+      8'b00001100, 
+      8'b00001100, 
+      8'b00001100,
+      8'b01101100, 
+      8'b01101100,
+      8'b01101100, 
+      8'b01101100, 
+      8'b00111000,
+      8'b00000000
+    };
+
+    // Letra K - índice 10
+    caracteres[10] = {
+      8'b00000000,
+      8'b01100110,
+      8'b01100110, 
+      8'b01101100, 
+      8'b01111000, 
+      8'b01110000,
+      8'b01111000, 
+      8'b01111100, 
+      8'b01101100, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,  
+      8'b00000000
+    };
+
+    // Letra L - índice 11
+    caracteres[11] = {
+      8'b00000000,
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01111110,
+      8'b00000000
+    };
+
+    // Letra M - índice 12
+    caracteres[12] = {
+      8'b00000000,
+      8'b01100011, 
+      8'b01110111, 
+      8'b01111111, 
+      8'b01111111,
+      8'b01101011, 
+      8'b01100011, 
+      8'b01100011,
+      8'b01100011,
+      8'b01100011, 
+      8'b01100011,
+      8'b01100011, 
+      8'b01100011, 
+      8'b01100011, 
+      8'b01100011,
+      8'b00000000
+    };
+
+    // Letra N - índice 13
+    caracteres[13] = {
+      8'b00000000,
+      8'b01100011, 
+      8'b01110011, 
+      8'b01111011, 
+      8'b01111111,
+      8'b01101111, 
+      8'b01100111, 
+      8'b01100011, 
+      8'b01100011,
+      8'b01100011, 
+      8'b01100011, 
+      8'b01100011, 
+      8'b01100011,
+      8'b01100011,
+      8'b01100011,
+      8'b00000000
+    };
+
+    // Letra O - índice 14
+    caracteres[14] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Letra P - índice 15
+    caracteres[15] = {
+      8'b00000000,
+      8'b01111100, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01111100, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000,
+      8'b00000000
+    };
+
+    // Letra Q - índice 16
+    caracteres[16] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01101110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01101110, 
+      8'b00111011,
+      8'b00000000
+    };
+
+    // Letra R - índice 17
+    caracteres[17] = {
+      8'b00000000,
+      8'b01111100, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01111100, 
+      8'b01111000, 
+      8'b01101100, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b00000000
+    };
+
+    // Letra S - índice 18
+    caracteres[18] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110,
+      8'b01100000, 
+      8'b01100000, 
+      8'b01110000,
+      8'b00111100, 
+      8'b00001110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110,
+      8'b00000110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Letra T - índice 19
+    caracteres[19] = {
+      8'b00000000,
+      8'b01111110, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000,
+      8'b00011000,
+      8'b00000000
+    };
+
+    // Letra U - índice 20
+    caracteres[20] = {
+      8'b00000000,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Letra V - índice 21
+    caracteres[21] = {
+      8'b00000000, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b00111100, 
+      8'b00111100, 
+      8'b00011000,
+      8'b00000000
+    };
+
+    // Letra W - índice 22
+    caracteres[22] = {
+      8'b00000000,
+      8'b01100011, 
+      8'b01100011, 
+      8'b01100011, 
+      8'b01100011,
+      8'b01100011,
+      8'b01100011, 
+      8'b01100011, 
+      8'b01101011, 
+      8'b01111111,
+      8'b01111111, 
+      8'b01110111, 
+      8'b01100011, 
+      8'b01100011,
+      8'b01100011,
+      8'b00000000
+    };
+
+    // Letra X - índice 23
+    caracteres[23] = {
+      8'b00000000,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00111100,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b00000000
+    };
+
+    // Letra Y - índice 24
+    caracteres[24] = {
+      8'b00000000,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b00111100, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000,
+      8'b00000000
+    };
+
+    // Letra Z - índice 25
+    caracteres[25] = {
+      8'b00000000,
+      8'b01111110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110, 
+      8'b00001100,
+      8'b00001100,
+      8'b00011000,
+      8'b00011000, 
+      8'b00110000,
+      8'b00110000,  
+      8'b01100000, 
+      8'b01100000, 
+      8'b01100000, 
+      8'b01111110,
+      8'b00000000
+    };
+
+    // =============== SECCIÓN DE NÚMEROS (0-9) ===============
+    // Los números usan el mismo formato de 8x16 píxeles
+    // Se diseñaron para tener un ancho consistente con las letras
+
+    caracteres[26] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01101110, 
+      8'b01110110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Número 1 - índice 27
+    caracteres[27] = {
+      8'b00000000,
+      8'b00011000, 
+      8'b00111000, 
+      8'b01111000, 
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000,
+      8'b00011000, 
+      8'b00011000, 
+      8'b00011000, 
+      8'b01111110,
+      8'b00000000
+    };
+
+    // Número 2 - índice 28
+    caracteres[28] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110,
+      8'b00001100, 
+      8'b00011000, 
+      8'b00110000, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01100110, 
+      8'b01111110,
+      8'b00000000
+    };
+
+    // Número 3 - índice 29
+    caracteres[29] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b00000110,
+      8'b00000110, 
+      8'b00000110,
+      8'b00011100, 
+      8'b00000110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110,
+      8'b00000110, 
+      8'b00000110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Número 4 - índice 30
+    caracteres[30] = {
+      8'b00000000,
+      8'b00000110, 
+      8'b00001110, 
+      8'b00011110, 
+      8'b00110110,
+      8'b01100110, 
+      8'b01111110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110,
+      8'b00000110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000000
+    };
+
+    // Número 5 - índice 31
+    caracteres[31] = {
+      8'b00000000,
+      8'b01111110, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000, 
+      8'b01100000,
+      8'b01111100, 
+      8'b00000110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110,
+      8'b00000110, 
+      8'b00000110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Número 6 - índice 32
+    caracteres[32] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b01100000, 
+      8'b01100000,
+      8'b01100000,
+      8'b01111100, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Número 7 - índice 33
+    caracteres[33] = {
+      8'b00000000,
+      8'b01111110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110, 
+      8'b00001100,
+      8'b00011000, 
+      8'b00110000, 
+      8'b00110000, 
+      8'b00110000,
+      8'b00110000, 
+      8'b00110000, 
+      8'b00110000, 
+      8'b00110000,
+      8'b00110000,
+      8'b00000000
+    };
+
+    // Número 8 - índice 34
+    caracteres[34] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110,
+      8'b00111100, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110, 
+      8'b00111100,
+      8'b00000000
+    };
+
+    // Número 9 - índice 35
+    caracteres[35] = {
+      8'b00000000,
+      8'b00111100, 
+      8'b01100110,
+      8'b01100110, 
+      8'b01100110, 
+      8'b01100110,
+      8'b01100110, 
+      8'b00111110, 
+      8'b00000110,
+      8'b00000110, 
+      8'b00000110,
+      8'b00000110, 
+      8'b00000110, 
+      8'b00000110, 
+      8'b00000110,
+      8'b00000000
+    };
+
+    // =============== CARACTERES ESPECIALES ===============
+    // Espacio en blanco - índice 36
+    // Todas las filas están en cero para crear un espacio vacío
+    caracteres[36] = {
+      8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000,
+      8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000,
+      8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000,
+      8'b00000000, 8'b00000000, 8'b00000000, 8'b00000000
+    };
+  end
+  
+  wire vgaclk;
+  clock1280x800 vgaclock(
+	.clock50(clock),
+	.reset(reset),
+	.vgaclk(vgaclk)
+  );
+  
+  assign vga_clock = vgaclk;
+  
+  // Creates an instance of a vga controller.
+  vga_controller_1280x800 pt(
+    .clk(vgaclk), 
+    .reset(sw0), 
+    .video_on(videoOn), 
+    .hsync(vga_hsync), 
+    .vsync(vga_vsync), 
+    .hcount(x), .vcount(y)
+  );
+
+
+  // Assigns some "functionality" to the switches to change the display color
+
+  // Square colors
+  reg [23:0] color;
+
+  always @*
+    if (sw1 == 1'b1)
+      color = 24'h00FF00; // Green
+    else if (sw2 == 1'b1)
+      color = 24'h0000FF; // Blue
+    else if (sw3 == 1'b1)
+      color = 24'hFF0000; // Red
+    else if (sw4 == 1'b1)
+      color = 24'hFFFFFF; // White
+    else if (sw5 == 1'b1)
+      color = 24'h000000; // Black
+    else
+      color = 24'hFFFF00; // Yellow
+
+
+  reg [5:0] char_index;  // Índice del carácter a mostrar (0-36)
+  reg pixel_on;
+
+  always @* begin
+    // Seleccionar qué carácter mostrar basado en los switches
+    if (sw1)
+      char_index = 0;  // A
+    else if (sw2)
+      char_index = 1;  // B
+    else if (sw3)
+      char_index = 2;  // C
+    else
+      char_index = 26; // 0 (primer número)
+
+    // Determinar si el pixel actual está encendido según el patrón del carácter
+    // Acceso correcto: primero selecciona el vector de 8 bits, luego el bit
+    if (in_letra_area)
+      pixel_on = caracteres[char_index][char_y][7 - char_x]; // El bit 7 es el más a la izquierda
+    else
+      pixel_on = 1'b0;
+  end
+
+  always @*
+    if (~videoOn)
+      {vga_red, vga_green, vga_blue} = 24'h0;
+    else if(sw4 == 1'b1)  // Mantener el patrón de cuadrados original
+		if ((x[5] ^ y[5]) == 1'b1)
+      {vga_red, vga_green, vga_blue} = {8'hff, 8'hff, 8'hff};
+		else
+      {vga_red, vga_green, vga_blue} = {8'h00, 8'h00, 8'h00};
+	 else if(sw5 == 1'b1)  // Mantener el segundo patrón de cuadrados
+		if ((x[3] ^ y[4]) == 1'b1)
+      {vga_red, vga_green, vga_blue} = {8'hff, 8'hff, 8'hff};
+		else
+      {vga_red, vga_green, vga_blue} = {8'h00, 8'h00, 8'h00};
+    else if (pixel_on)  // Nueva opción para mostrar letra
+      {vga_red, vga_green, vga_blue} = color;
+    else
+      {vga_red, vga_green, vga_blue} = 24'h0;
+endmodule
+
+
+module clock1280x800(clock50, reset, vgaclk);
+  input clock50;
+  input reset;
+  output vgaclk;
+
+  wire  pll_reset_out;  // Reset output from the PLL
+  vgaClock clk(
+	.ref_clk_clk(clock50),      // Input clock (50 MHz)
+	.ref_reset_reset(reset),     // Input reset
+	.reset_source_reset(pll_reset_out),  // PLL reset output status
+	.vga_clk_clk(vgaclk));      // Output clock for VGA (83.5 MHz)
+endmodule
+
+module vga_controller_1280x800 (
+  input clk,         // 83.5 MHz clock (or close approximation)
+  input reset,
+  output wire hsync,
+  output wire vsync,
+  output reg [10:0] hcount,  // Needs 11 bits (0-1439)
+  output reg [9:0] vcount,    // Needs 10 bits (0-822)
+  output video_on
+);
+
+// --------------------------
+// Timing Parameters (VESA Standard)
+// --------------------------
+// Horizontal Timings (Units: Pixels)
+parameter H_VISIBLE = 1280;  // Visible area
+parameter H_FP      = 48;    // Front porch
+parameter H_SYNC    = 32;    // Sync pulse
+parameter H_BP      = 80;    // Back porch
+parameter H_TOTAL   = H_VISIBLE + H_FP + H_SYNC + H_BP; // 1440
+
+// Vertical Timings (Units: Lines)
+parameter V_VISIBLE = 800;   // Visible area
+parameter V_FP      = 3;     // Front porch
+parameter V_SYNC    = 6;     // Sync pulse
+parameter V_BP      = 22;    // Back porch
+parameter V_TOTAL   = V_VISIBLE + V_FP + V_SYNC + V_BP; // 831
+
+// --------------------------
+// Counters and Sync Logic
+// --------------------------
+always @(posedge clk or posedge reset) begin
+  if (reset) begin
+    hcount <= 0;
+    vcount <= 0;
+  end else begin
+    // Horizontal counter
+    if (hcount == H_TOTAL - 1) begin
+      hcount <= 0;
+      // Vertical counter
+      if (vcount == V_TOTAL - 1)
+        vcount <= 0;
+      else
+        vcount <= vcount + 1;
+    end else begin
+      hcount <= hcount + 1;
+    end
+  end
+end
+
+// --------------------------
+// Sync Signals (Active HIGH for 1280x800)
+// --------------------------
+assign hsync = (hcount >= H_VISIBLE + H_FP) && 
+              (hcount < H_VISIBLE + H_FP + H_SYNC);
+
+assign vsync = (vcount >= V_VISIBLE + V_FP) && 
+              (vcount < V_VISIBLE + V_FP + V_SYNC);
+
+// --------------------------
+// Video Active Signal
+// --------------------------
+assign video_on = (hcount < H_VISIBLE) && (vcount < V_VISIBLE);
+
+endmodule

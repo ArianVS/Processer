@@ -1,0 +1,6 @@
+Info (10281): Verilog HDL Declaration information at color.sv(23): object "rs1" differs only in case from object "RS1" in the same scope File: C:/Users/arian/OneDrive/Documentos/Arqui/Processer/riscvpc/color.sv Line: 23
+Info (10281): Verilog HDL Declaration information at color.sv(24): object "rs2" differs only in case from object "RS2" in the same scope File: C:/Users/arian/OneDrive/Documentos/Arqui/Processer/riscvpc/color.sv Line: 24
+Info (10281): Verilog HDL Declaration information at color.sv(25): object "rd" differs only in case from object "RD" in the same scope File: C:/Users/arian/OneDrive/Documentos/Arqui/Processer/riscvpc/color.sv Line: 25
+Info (10281): Verilog HDL Declaration information at color.sv(26): object "ALURes" differs only in case from object "ALURES" in the same scope File: C:/Users/arian/OneDrive/Documentos/Arqui/Processer/riscvpc/color.sv Line: 26
+Info (10281): Verilog HDL Declaration information at color.sv(27): object "DataWr" differs only in case from object "DATAWR" in the same scope File: C:/Users/arian/OneDrive/Documentos/Arqui/Processer/riscvpc/color.sv Line: 27
+Info (10281): Verilog HDL Declaration information at color.sv(28): object "DMDataout" differs only in case from object "DMDATAOUT" in the same scope File: C:/Users/arian/OneDrive/Documentos/Arqui/Processer/riscvpc/color.sv Line: 28

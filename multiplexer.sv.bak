@@ -1,0 +1,15 @@
+module multiplexer(
+	input [31:0] A,
+	input [31:0] B,
+	input ALUBSrc,
+	output [31:0] ALUB
+	);
+	
+	always @(*) begin
+		assign ALUB = (ALUBSrc == 1'b0) ? A:
+						  (ALUBSrc == 1'b1) ? B:
+													 A;
+													 
+		end
+		
+endmodule

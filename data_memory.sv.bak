@@ -1,0 +1,19 @@
+module data_memory(
+	input [31:0] Address,
+	input [31:0] Data,
+	input DMWR,
+	input [2:0] DM,
+	output DataOut
+);
+
+reg [7:0] instructions [99:0];
+
+integer i;
+	initial begin
+		for (i = 0; i < 99; i = i + 1) begin
+			registers[i] = 8'd0;
+		end
+		
+	end
+
+endmodule

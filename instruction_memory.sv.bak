@@ -1,0 +1,10 @@
+module instruction_memory(
+	input Address,
+	output Instruction
+);
+
+reg [31:0] registers [99:0];
+
+assign datars1 = registers[Address/4];
+
+endmodule

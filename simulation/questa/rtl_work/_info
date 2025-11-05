@@ -1,0 +1,63 @@
+m255
+K4
+z2
+!s11f vlog 2020.1 2020.02, Feb 28 2020
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+Z0 dC:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/simulation/questa
+vhexa
+Z1 DXx6 sv_std 3 std 0 22 VYECXdT12H8WgbUP_5Y6:3
+Z2 !s110 1759116221
+!i10b 1
+!s100 XeibGfG?a]YV>cf3QX^3_3
+Z3 !s11b Dg1SIo80bB@j0V0VzS_@n1
+Im=mKIXGcYUnfY7klMGUbd0
+Z4 VDg1SIo80bB@j0V0VzS_@n1
+S1
+R0
+w1758925988
+8C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/hexa.sv
+FC:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/hexa.sv
+!i122 1
+L0 1 120
+Z5 OV;L;2020.1;71
+r1
+!s85 0
+31
+Z6 !s108 1759116221.000000
+!s107 C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/hexa.sv|
+!s90 -reportprogress|300|-sv|-work|work|+incdir+C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc|C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/hexa.sv|
+!i113 1
+Z7 o-sv -work work
+Z8 !s92 -sv -work work +incdir+C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc
+Z9 tCvgOpt 0
+vtop_level
+R1
+R2
+!i10b 1
+!s100 S>o]:^CoeJJBPYcJACH2]0
+R3
+IO;SMDYkQ8@=Io9nDPQ8Gg3
+R4
+S1
+R0
+w1759116067
+8C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/top_level.sv
+FC:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/top_level.sv
+!i122 0
+L0 1 57
+R5
+r1
+!s85 0
+31
+R6
+!s107 C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/top_level.sv|
+!s90 -reportprogress|300|-sv|-work|work|+incdir+C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc|C:/Users/arian/OneDrive/Documentos/Procesador/riscvpc/top_level.sv|
+!i113 1
+R7
+R8
+R9
